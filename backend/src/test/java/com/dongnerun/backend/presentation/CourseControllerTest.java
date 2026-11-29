@@ -12,11 +12,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.dongnerun.backend.data.CourseType;
 import com.dongnerun.backend.data.RunningCourse;
+import com.dongnerun.backend.service.CourseNotFoundException;
 import com.dongnerun.backend.service.CourseRecommendService;
 import com.dongnerun.backend.service.CourseService;
 import com.dongnerun.backend.service.RunPlan;
 import com.dongnerun.backend.service.dto.CourseRecommendResponse;
 import java.util.List;
+
+import com.dongnerun.backend.service.dto.CourseResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,13 +28,15 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class CourseControllerTest {
 
+    private CourseService courseService;
     private CourseRecommendService recommendService;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
+        courseService = mock(CourseService.class);
         recommendService = mock(CourseRecommendService.class);
-        CourseController controller = new CourseController(mock(CourseService.class), recommendService);
+        CourseController controller = new CourseController(courseService, recommendService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
@@ -114,5 +119,29 @@ class CourseControllerTest {
                         .param("targetKm", "5"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message").value("서버에서 오류가 발생했습니다."));
+    }
+
+    @Test
+    @DisplayName("코스 상세를 id로 조회한다")
+    void getCourse() throws Exception {
+        RunningCourse track = new RunningCourse("400m 트랙", CourseType.LOOP, 37.5252, 126.9295,
+                400, true, "현장 확인", "같은 방향으로 돌아요.");
+        when(courseService.findById(1L)).thenReturn(CourseResponse.of(track));
+
+        mockMvc.perform(get("/api/courses/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("400m 트랙"))
+                .andExpect(jsonPath("$.flatEvidence").value("현장 확인"));
+    }
+
+    @Test
+    @DisplayName("없는 코스를 조회하면 404와 에러 메시지를 돌려준다")
+    void courseNotFound() throws Exception {
+        when(courseService.findById(999L)).thenThrow(new CourseNotFoundException(999L));
+
+        mockMvc.perform(get("/api/courses/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("999번 코스를 찾을 수 없습니다."));
     }
 }

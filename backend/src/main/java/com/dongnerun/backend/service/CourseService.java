@@ -1,7 +1,7 @@
 package com.dongnerun.backend.service;
 
-import com.dongnerun.backend.data.RunningCourse;
 import com.dongnerun.backend.data.RunningCourseRepository;
+import com.dongnerun.backend.service.dto.CourseResponse;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +19,16 @@ public class CourseService {
     }
 
     @Transactional(readOnly = true)
-    public List<RunningCourse> findAll() {
-        return repository.findAllByOrderByIdAsc();
+    public List<CourseResponse> findAll() {
+        return repository.findAllByOrderByIdAsc().stream()
+                .map(CourseResponse::of)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public CourseResponse findById(Long id) {
+        return repository.findById(id)
+                .map(CourseResponse::of)
+                .orElseThrow(() -> new CourseNotFoundException(id));
     }
 }

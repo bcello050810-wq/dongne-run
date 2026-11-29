@@ -5,7 +5,10 @@ import com.dongnerun.backend.service.CourseRecommendService;
 import com.dongnerun.backend.service.CourseService;
 import com.dongnerun.backend.service.dto.CourseRecommendResponse;
 import java.util.List;
+
+import com.dongnerun.backend.service.dto.CourseResponse;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,8 +26,16 @@ public class CourseController {
     }
 
     @GetMapping("/api/courses")
-    public List<RunningCourse> getCourses() {
+    public List<CourseResponse> getCourses() {
         return courseService.findAll();
+    }
+
+    /**
+     * 예: GET /api/courses/1 — 없는 id면 CourseNotFoundException → 404
+     */
+    @GetMapping("/api/courses/{id}")
+    public CourseResponse getCourse(@PathVariable Long id) {
+        return courseService.findById(id);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.dongnerun.backend.presentation;
 
+import com.dongnerun.backend.service.CourseNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiError> handleIllegalArgument(IllegalArgumentException e) {
         return ApiError.of(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    // 없는 코스 조회 (예: /api/courses/999)
+    @ExceptionHandler(CourseNotFoundException.class)
+    public ResponseEntity<ApiError> handleCourseNotFound(CourseNotFoundException e) {
+        return ApiError.of(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
     // 필수 파라미터 누락 (예: targetKm 없음)
