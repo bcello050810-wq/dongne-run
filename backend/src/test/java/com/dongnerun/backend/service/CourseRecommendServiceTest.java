@@ -2,17 +2,20 @@ package com.dongnerun.backend.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.dongnerun.backend.service.dto.CourseRecommendResponse;
-import java.util.List;
-
 import com.dongnerun.backend.data.CourseType;
+import com.dongnerun.backend.data.RecommendLog;
+import com.dongnerun.backend.data.RecommendLogRepository;
 import com.dongnerun.backend.data.RunningCourse;
 import com.dongnerun.backend.data.RunningCourseRepository;
+import com.dongnerun.backend.service.dto.CourseRecommendResponse;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class CourseRecommendServiceTest {
 
@@ -21,12 +24,14 @@ class CourseRecommendServiceTest {
     private static final double USER_LONGITUDE = 126.9331;
 
     private RunningCourseRepository repository;
+    private RecommendLogRepository logRepository;
     private CourseRecommendService service;
 
     @BeforeEach
     void setUp() {
         repository = mock(RunningCourseRepository.class);
-        service = new CourseRecommendService(repository);
+        logRepository = mock(RecommendLogRepository.class);
+        service = new CourseRecommendService(repository, logRepository);
     }
 
     @Test
@@ -68,6 +73,22 @@ class CourseRecommendServiceTest {
         when(repository.findByFlatTrue()).thenReturn(List.of());
 
         assertThat(service.recommend(USER_LATITUDE, USER_LONGITUDE, 5000)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("추천할 때마다 목표 거리(km)와 결과 수를 기록한다")
+    void savesRecommendLog() {
+        when(repository.findByFlatTrue()).thenReturn(List.of(
+                course("코스 A", 37.5291, 126.9366),
+                course("코스 B", 37.5252, 126.9295)));
+
+        service.recommend(USER_LATITUDE, USER_LONGITUDE, 5000);
+
+        ArgumentCaptor<RecommendLog> captor = ArgumentCaptor.forClass(RecommendLog.class);
+        verify(logRepository).save(captor.capture());
+        assertThat(captor.getValue().getTargetKm()).isEqualTo(5);
+        assertThat(captor.getValue().getResultCount()).isEqualTo(2);
+        assertThat(captor.getValue().getCreatedAt()).isNotNull();
     }
 
     private static RunningCourse course(String name, double latitude, double longitude) {

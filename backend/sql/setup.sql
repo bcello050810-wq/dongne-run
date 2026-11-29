@@ -20,6 +20,15 @@ CREATE TABLE IF NOT EXISTS running_course (
     CONSTRAINT chk_running_course_distance CHECK (distance_meters > 0)
 );
 
+CREATE TABLE IF NOT EXISTS recommend_log (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    target_km INT NOT NULL,
+    result_count INT NOT NULL,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    INDEX idx_recommend_log_created_at (created_at)
+);
+
 -- 테스트 데이터다. 거리와 좌표는 화면 및 추천 계산 검증용이다.
 -- LOOP의 기준 거리는 한 바퀴, OUT_AND_BACK의 기준 거리는 편도다.
 INSERT INTO running_course (name, type, start_latitude, start_longitude,
