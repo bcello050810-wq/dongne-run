@@ -8,4 +8,8 @@ public interface RunningCourseRepository extends JpaRepository<RunningCourse, Lo
 
     // 평지로 확인된 코스만 추천 대상으로 쓴다.
     List<RunningCourse> findByFlatTrue();
+
+    long countByFlatTrue();
+
+    long countByType(CourseType type);
 }
