@@ -5,7 +5,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -29,6 +32,28 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CourseNotFoundException.class)
     public ResponseEntity<ApiError> handleCourseNotFound(CourseNotFoundException e) {
         return ApiError.of(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    // 관리자 키 없음·틀림
+    @ExceptionHandler(AdminAuthException.class)
+    public ResponseEntity<ApiError> handleAdminAuth(AdminAuthException e) {
+        return ApiError.of(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    // @Valid 검사 실패 (예: 코스 이름 비어 있음) → 첫 번째 규칙 위반 메시지를 보여준다.
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException e) {
+        String message = e.getBindingResult().getFieldErrors().stream()
+                .map(FieldError::getDefaultMessage)
+                .findFirst()
+                .orElse("입력값이 올바르지 않습니다.");
+        return ApiError.of(HttpStatus.BAD_REQUEST, message);
+    }
+
+    // 요청 본문(JSON) 형식 오류 (예: 쉼표 누락, type에 없는 값)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException e) {
+        return ApiError.of(HttpStatus.BAD_REQUEST, "요청 형식이 올바르지 않습니다.");
     }
 
     // 필수 파라미터 누락 (예: targetKm 없음)

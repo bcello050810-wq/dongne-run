@@ -54,4 +54,19 @@ public class RunningCourse {
         this.flatEvidence = flatEvidence;
         this.directions = directions;
     }
+
+    /**
+     * 관리자 수정. 트랜잭션 안에서 값을 바꾸면 JPA가 변경을 감지해 커밋할 때 UPDATE를 실행한다.
+     */
+    public void update(String name, CourseType type, double startLatitude, double startLongitude,
+                       int distanceMeters, boolean flat, String flatEvidence, String directions) {
+        this.name = name;
+        this.type = type;
+        this.startLatitude = startLatitude;
+        this.startLongitude = startLongitude;
+        this.distanceMeters = distanceMeters;
+        this.flat = flat;
+        this.flatEvidence = flatEvidence;
+        this.directions = directions;
+    }
 }
