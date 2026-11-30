@@ -1,28 +1,34 @@
 import { useState } from 'react';
-import { recommendCourses, sampleLocation } from './courses.js';
+import { fetchRecommendations } from './api.js';
+
+const sampleLocation = {
+  latitude: 37.5284,
+  longitude: 126.9331,
+  label: '예시 위치 · 여의나루역',
+};
 
 const targetDistances = [3, 5, 10];
 
 function CourseCard({ course }) {
-  const isLoop = course.type === 'loop';
+  const isLoop = course.type === 'LOOP';
   const meters = course.distanceToStartMeters;
   const distance = meters < 1000 ? `${Math.round(meters)}m` : `${(meters / 1000).toFixed(1)}km`;
 
   return (
-    <article className="course-card">
-      <div className="course-heading">
-        <h3>{course.name}</h3>
-        <span className="course-type">{isLoop ? '순환형' : '왕복형'}</span>
-      </div>
-      <p className="course-meta">
-        {isLoop ? '한 바퀴' : '편도'} {course.distanceMeters.toLocaleString('ko-KR')}m
-        <span aria-hidden="true"> · </span>
-        출발점까지 직선거리 {distance}
-      </p>
-      <p className="run-plan">{course.runPlan}</p>
-      <p>{course.directions}</p>
-      <a href={course.mapUrl} target="_blank" rel="noreferrer">카카오맵에서 예시 출발점 보기 ↗</a>
-    </article>
+      <article className="course-card">
+        <div className="course-heading">
+          <h3>{course.name}</h3>
+          <span className="course-type">{isLoop ? '순환형' : '왕복형'}</span>
+        </div>
+        <p className="course-meta">
+          {isLoop ? '한 바퀴' : '편도'} {course.distanceMeters.toLocaleString('ko-KR')}m
+          <span aria-hidden="true"> · </span>
+          출발점까지 직선거리 {distance}
+        </p>
+        <p className="run-plan">{course.runPlan.description}</p>
+        <p>{course.directions}</p>
+        <a href={course.mapUrl} target="_blank" rel="noreferrer">카카오맵에서 출발점 보기 ↗</a>
+      </article>
   );
 }
 
@@ -32,6 +38,8 @@ export default function App() {
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [recommendation, setRecommendation] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [requestError, setRequestError] = useState('');
 
   function findCurrentLocation() {
     if (!navigator.geolocation) {
@@ -43,21 +51,21 @@ export default function App() {
     setLocationError('');
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocation({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          label: '내 현재 위치',
-        });
-        setLocating(false);
-      },
-      (error) => {
-        setLocationError(error.code === 1
-          ? '위치 권한을 허용하면 현재 위치를 사용할 수 있어요. 예시 위치로도 추천할 수 있어요.'
-          : '현재 위치를 가져오지 못했어요. 다시 시도하거나 예시 위치를 사용해 보세요.');
-        setLocating(false);
-      },
-      { timeout: 8000 }
+        (position) => {
+          setLocation({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            label: '내 현재 위치',
+          });
+          setLocating(false);
+        },
+        (error) => {
+          setLocationError(error.code === 1
+              ? '위치 권한을 허용하면 현재 위치를 사용할 수 있어요. 예시 위치로도 추천할 수 있어요.'
+              : '현재 위치를 가져오지 못했어요. 다시 시도하거나 예시 위치를 사용해 보세요.');
+          setLocating(false);
+        },
+        { timeout: 8000 }
     );
   }
 
@@ -66,70 +74,81 @@ export default function App() {
     setLocationError('');
   }
 
-  function showRecommendations(event) {
+  async function showRecommendations(event) {
     event.preventDefault();
-    setRecommendation({
-      targetKm,
-      locationLabel: location.label,
-      courses: recommendCourses(location, targetKm),
-    });
+    setLoading(true);
+    setRequestError('');
+
+    try {
+      const courses = await fetchRecommendations(location, targetKm);
+      setRecommendation({ targetKm, locationLabel: location.label, courses });
+    } catch (error) {
+      setRecommendation(null);
+      setRequestError(error.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <main className="home">
-      <header className="hero">
-        <h1>동네런</h1>
-        <p>내 주변의 평지 러닝 코스를 찾고,<br />목표 거리만큼 달리는 방법을 알아보세요.</p>
-      </header>
+      <main className="home">
+        <header className="hero">
+          <h1>동네런</h1>
+          <p>내 주변의 평지 러닝 코스를 찾고,<br />목표 거리만큼 달리는 방법을 알아보세요.</p>
+        </header>
 
-      <form className="search-panel" onSubmit={showRecommendations}>
-        <fieldset>
-          <legend>추천 기준 위치</legend>
-          <div className="location-actions">
-            <button type="button" className="location-button" onClick={findCurrentLocation} disabled={locating}>
-              {locating ? '위치 확인 중…' : '내 위치 사용'}
-            </button>
-            <button type="button" className="location-button" onClick={chooseSampleLocation} disabled={locating}>
-              예시 위치 사용
-            </button>
-          </div>
-          <p className="location-status" role="status">{location.label}</p>
-          {locationError && <p className="location-error" role="alert">{locationError}</p>}
-        </fieldset>
+        <form className="search-panel" onSubmit={showRecommendations}>
+          <fieldset>
+            <legend>추천 기준 위치</legend>
+            <div className="location-actions">
+              <button type="button" className="location-button" onClick={findCurrentLocation} disabled={locating}>
+                {locating ? '위치 확인 중…' : '내 위치 사용'}
+              </button>
+              <button type="button" className="location-button" onClick={chooseSampleLocation} disabled={locating}>
+                예시 위치 사용
+              </button>
+            </div>
+            <p className="location-status" role="status">{location.label}</p>
+            {locationError && <p className="location-error" role="alert">{locationError}</p>}
+          </fieldset>
 
-        <fieldset>
-          <legend>목표 거리</legend>
-          <div className="distance-options">
-            {targetDistances.map((distance) => (
-              <label key={distance}>
-                <input
-                  type="radio"
-                  name="distance"
-                  value={distance}
-                  checked={targetKm === distance}
-                  onChange={() => setTargetKm(distance)}
-                />
-                <span>{distance} km</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+          <fieldset>
+            <legend>목표 거리</legend>
+            <div className="distance-options">
+              {targetDistances.map((distance) => (
+                  <label key={distance}>
+                    <input
+                        type="radio"
+                        name="distance"
+                        value={distance}
+                        checked={targetKm === distance}
+                        onChange={() => setTargetKm(distance)}
+                    />
+                    <span>{distance} km</span>
+                  </label>
+              ))}
+            </div>
+          </fieldset>
 
-        <button type="submit" className="recommend-button">코스 추천</button>
-      </form>
+          <button type="submit" className="recommend-button" disabled={loading || locating}>
+            {loading ? '추천 코스 찾는 중…' : '코스 추천'}
+          </button>
+          {requestError && <p className="request-error" role="alert">{requestError}</p>}
+        </form>
 
-      <div aria-live="polite">
-        {recommendation && (
-          <section className="results" aria-labelledby="results-title">
-            <h2 id="results-title">{recommendation.targetKm}km 추천 결과</h2>
-            <p className="result-note">
-              {recommendation.locationLabel} 기준으로 가까운 순서예요.
-              아래 코스는 화면 확인용 예시이며 거리와 출발점은 검증 전이에요.
-            </p>
-            {recommendation.courses.map((course) => <CourseCard key={course.id} course={course} />)}
-          </section>
-        )}
-      </div>
-    </main>
+        <div aria-live="polite">
+          {recommendation && (
+              <section className="results" aria-labelledby="results-title">
+                <h2 id="results-title">{recommendation.targetKm}km 추천 결과</h2>
+                <p className="result-note">
+                  {recommendation.locationLabel} 기준으로 출발점이 가까운 순서예요.
+                </p>
+                {recommendation.courses.length === 0
+                    ? <p className="empty-result">아직 등록된 평지 코스가 없어요.</p>
+                    : recommendation.courses.map((course) => <CourseCard key={course.id} course={course} />)}
+              </section>
+          )}
+        </div>
+      </main>
   );
 }
