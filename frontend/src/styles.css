@@ -210,3 +210,18 @@ legend {
   color: #15583c;
   text-underline-offset: 0.2em;
 }
+
+.request-error {
+  margin-top: 0.75rem;
+  color: #922d26;
+  font-weight: 600;
+}
+
+.empty-result {
+  margin-top: 0.75rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px dashed #cbd9ce;
+  border-radius: 0.85rem;
+  color: #4c6659;
+  text-align: center;
+}
