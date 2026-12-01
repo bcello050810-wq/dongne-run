@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fetchRecommendations } from './api.js';
+import AdminPage from './AdminPage.jsx';
 
 const sampleLocation = {
   latitude: 37.5284,
@@ -33,6 +34,7 @@ function CourseCard({ course }) {
 }
 
 export default function App() {
+  const [view, setView] = useState(() => (window.location.hash === '#admin' ? 'admin' : 'recommend'));
   const [targetKm, setTargetKm] = useState(5);
   const [location, setLocation] = useState(sampleLocation);
   const [locating, setLocating] = useState(false);
@@ -40,6 +42,19 @@ export default function App() {
   const [recommendation, setRecommendation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [requestError, setRequestError] = useState('');
+
+  useEffect(() => {
+    function syncHash() {
+      setView(window.location.hash === '#admin' ? 'admin' : 'recommend');
+    }
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
+
+  function switchView(nextView) {
+    window.location.hash = nextView === 'admin' ? '#admin' : '';
+    setView(nextView);
+  }
 
   function findCurrentLocation() {
     if (!navigator.geolocation) {
@@ -93,11 +108,37 @@ export default function App() {
   return (
       <main className="home">
         <header className="hero">
-          <h1>동네런</h1>
-          <p>내 주변의 평지 러닝 코스를 찾고,<br />목표 거리만큼 달리는 방법을 알아보세요.</p>
+          <div className="hero-top">
+            <h1>동네런</h1>
+            <nav className="hero-nav" aria-label="화면 전환">
+              <button
+                  type="button"
+                  className={`nav-pill ${view === 'recommend' ? 'active' : ''}`}
+                  onClick={() => switchView('recommend')}
+              >
+                코스 추천
+              </button>
+              <button
+                  type="button"
+                  className={`nav-pill ${view === 'admin' ? 'active' : ''}`}
+                  onClick={() => switchView('admin')}
+              >
+                관리자
+              </button>
+            </nav>
+          </div>
+          <p>
+            {view === 'admin'
+                ? '코스 등록·수정·삭제와 최근 7일 추천 통계를 관리합니다.'
+                : <>내 주변의 평지 러닝 코스를 찾고,<br />목표 거리만큼 달리는 방법을 알아보세요.</>}
+          </p>
         </header>
 
-        <form className="search-panel" onSubmit={showRecommendations}>
+        {view === 'admin' ? (
+            <AdminPage />
+        ) : (
+            <>
+              <form className="search-panel" onSubmit={showRecommendations}>
           <fieldset>
             <legend>추천 기준 위치</legend>
             <div className="location-actions">
@@ -149,6 +190,8 @@ export default function App() {
               </section>
           )}
         </div>
+            </>
+        )}
       </main>
   );
 }
