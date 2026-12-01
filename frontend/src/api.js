@@ -42,6 +42,14 @@ export async function fetchRecommendations(location, targetKm) {
     return requestJson(`/api/courses/recommend?${params}`);
 }
 
+export async function fetchWeather(location) {
+    const params = new URLSearchParams({
+        lat: location.latitude,
+        lng: location.longitude,
+    });
+    return requestJson(`/api/weather?${params}`);
+}
+
 export async function fetchCourses() {
     return requestJson('/api/courses');
 }

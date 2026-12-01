@@ -41,6 +41,7 @@ DB 계정은 코드에 적지 않고 환경변수로 넘깁니다.
 | `DB_USERNAME` | O | 없음 |
 | `DB_PASSWORD` | O | 없음 |
 | `DB_URL` | X | `jdbc:mysql://127.0.0.1:3306/dongne_run` |
+| `ADMIN_KEY` | X | `local-admin-key` |
 
 **IntelliJ**: `BackendApplication` 실행 구성 → Modify options → Environment variables에
 `DB_USERNAME=root;DB_PASSWORD=비밀번호`를 넣고 실행합니다.
@@ -71,12 +72,16 @@ npm run dev
 
 ## API
 
-| 메서드 | 경로 | 설명 | 상태 |
-|---|---|---|---|
-| GET | `/api/courses` | 전체 코스 목록 | 완료 |
-| GET | `/api/courses/recommend` | 위치·목표 거리 기준 추천 | 예정 |
-| GET | `/api/courses/{id}` | 코스 상세 | 예정 |
-| POST | `/api/courses` | 코스 등록 | 예정 |
+| 메서드 | 경로 | 권한 | 설명 | 상태 |
+|---|---|---|---|---|
+| GET | `/api/courses` | 공개 | 전체 코스 목록 조회 | 완료 |
+| GET | `/api/courses/{id}` | 공개 | 코스 상세 조회 | 완료 |
+| GET | `/api/courses/recommend` | 공개 | 위치·목표 거리 기준 코스 추천 | 완료 |
+| GET | `/api/weather` | 공개 | 현재 위치 실시간 러닝 날씨 조회 (Open-Meteo) | 완료 |
+| POST | `/api/admin/courses` | 관리자 (`X-Admin-Key`) | 코스 등록 | 완료 |
+| PUT | `/api/admin/courses/{id}` | 관리자 (`X-Admin-Key`) | 코스 수정 | 완료 |
+| DELETE | `/api/admin/courses/{id}` | 관리자 (`X-Admin-Key`) | 코스 삭제 | 완료 |
+| GET | `/api/admin/stats` | 관리자 (`X-Admin-Key`) | 코스·추천 통계 조회 | 완료 |
 
 ## 협업 규칙
 

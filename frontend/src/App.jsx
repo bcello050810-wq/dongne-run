@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchRecommendations } from './api.js';
+import { fetchRecommendations, fetchWeather } from './api.js';
 import AdminPage from './AdminPage.jsx';
 
 const sampleLocation = {
@@ -95,8 +95,11 @@ export default function App() {
     setRequestError('');
 
     try {
-      const courses = await fetchRecommendations(location, targetKm);
-      setRecommendation({ targetKm, locationLabel: location.label, courses });
+      const [courses, weather] = await Promise.all([
+        fetchRecommendations(location, targetKm),
+        fetchWeather(location).catch(() => null),
+      ]);
+      setRecommendation({ targetKm, locationLabel: location.label, courses, weather });
     } catch (error) {
       setRecommendation(null);
       setRequestError(error.message);
@@ -184,6 +187,17 @@ export default function App() {
                 <p className="result-note">
                   {recommendation.locationLabel} 기준으로 출발점이 가까운 순서예요.
                 </p>
+                {recommendation.weather?.available && (
+                    <div className="weather-banner" role="status">
+                      <div className="weather-main">
+                        <strong>현재 날씨 · {recommendation.weather.condition}</strong>
+                        <span>
+                          {recommendation.weather.temperatureC}°C · 습도 {recommendation.weather.humidityPercent}% · 바람 {recommendation.weather.windSpeedKmh}km/h
+                        </span>
+                      </div>
+                      <p className="weather-advice">{recommendation.weather.runningAdvice}</p>
+                    </div>
+                )}
                 {recommendation.courses.length === 0
                     ? <p className="empty-result">아직 등록된 평지 코스가 없어요.</p>
                     : recommendation.courses.map((course) => <CourseCard key={course.id} course={course} />)}
