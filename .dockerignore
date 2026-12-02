@@ -1,0 +1,6 @@
+**/node_modules
+**/dist
+**/build
+**/.gradle
+**/.idea
+개발계획서
